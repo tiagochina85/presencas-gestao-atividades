@@ -263,7 +263,74 @@
         padding: 12px 3px;
       }
     }
-  </style>
+/* Dados dos alunos */
+.dados-aluno {
+  display: grid;
+  grid-template-columns: 110px 1fr 90px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.numero-aluno {
+  font-weight: 700;
+  color: var(--azul);
+}
+
+.nome-utente {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.idade-aluno {
+  color: #64748b;
+  text-align: center;
+}
+
+/* Cartão de cada aluno */
+.cartao-utente {
+  background: white;
+  border: 1px solid #e1e8ef;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 12px;
+}
+
+/* Botões de presença */
+.botoes-presenca {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.botoes-presenca button {
+  flex: 1;
+  min-width: 100px;
+}
+
+/* Telemóveis */
+@media (max-width: 600px) {
+  .dados-aluno {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .nome-utente {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .idade-aluno {
+    text-align: right;
+  }
+
+  .botoes-presenca button {
+    min-width: 0;
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+}  </style>
 </head>
 
 <body>
@@ -758,52 +825,65 @@ db.auth.onAuthStateChange((event) => {
     }
 
     participantes.forEach(p => {
-      const cartao = document.createElement("div");
-      cartao.className = "cartao-utente";
+  const cartao = document.createElement("div");
+  cartao.className = "cartao-utente";
 
-      const nome = document.createElement("div");
-      nome.className = "nome-utente";
-      nome.textContent = p.full_name;
+  const identificacao = document.createElement("div");
+  identificacao.className = "dados-aluno";
 
-      const botoes = document.createElement("div");
-      botoes.className = "botoes-presenca";
+  const numero = document.createElement("div");
+  numero.className = "numero-aluno";
+  numero.textContent = p.student_number || "—";
 
-      const estado = registos[p.id]?.status;
+  const nome = document.createElement("div");
+  nome.className = "nome-utente";
+  nome.textContent = p.full_name;
 
-      const opcoes = [
-        ["presenca", "Presença", "btn-presenca"],
-        ["falta", "Falta", "btn-falta"],
-        ["falta_justificada", "Falta justificada", "btn-justificada"]
-      ];
+  const idade = document.createElement("div");
+  idade.className = "idade-aluno";
+  idade.textContent = p.age ? p.age + " anos" : "—";
 
-      opcoes.forEach(([valor, texto, classe]) => {
-        const b = document.createElement("button");
-        b.textContent = texto;
-        b.className = classe;
+  identificacao.appendChild(numero);
+  identificacao.appendChild(nome);
+  identificacao.appendChild(idade);
 
-        if (estado === valor) b.classList.add("marcado");
+  const botoes = document.createElement("div");
+  botoes.className = "botoes-presenca";
 
-        b.addEventListener("click", () => guardarPresenca(p.id, valor));
-        botoes.appendChild(b);
-      });
+  const estado = registos[p.id]?.status;
 
-      const info = document.createElement("div");
-      info.className = "estado-guardado";
+  const opcoes = [
+    ["presenca", "Presença", "btn-presenca"],
+    ["falta", "Falta", "btn-falta"],
+    ["falta_justificada", "Falta justificada", "btn-justificada"]
+  ];
 
-      if (registos[p.id]) {
-        info.textContent = "Registo atual: " +
-          nomeEstado(registos[p.id].status);
-      } else {
-        info.textContent = "Ainda sem registo nesta data.";
-      }
+  opcoes.forEach(([valor, texto, classe]) => {
+    const b = document.createElement("button");
+    b.textContent = texto;
+    b.className = classe;
 
-      cartao.appendChild(nome);
-      cartao.appendChild(botoes);
-      cartao.appendChild(info);
-      caixa.appendChild(cartao);
-    });
+    if (estado === valor) b.classList.add("marcado");
+
+    b.addEventListener("click", () => guardarPresenca(p.id, valor));
+    botoes.appendChild(b);
+  });
+
+  const info = document.createElement("div");
+  info.className = "estado-guardado";
+
+  if (registos[p.id]) {
+    info.textContent = "Registo atual: " +
+      nomeEstado(registos[p.id].status);
+  } else {
+    info.textContent = "Ainda sem registo nesta data.";
   }
 
+  cartao.appendChild(identificacao);
+  cartao.appendChild(botoes);
+  cartao.appendChild(info);
+  caixa.appendChild(cartao);
+});
   async function guardarPresenca(participanteId, estado) {
     limparMensagem();
 
