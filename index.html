@@ -146,7 +146,7 @@
       flex-wrap: wrap;
     }
 
-    .cartao-utente {
+    .cartao-aluno {
       border: 1px solid #e1e8ef;
       border-radius: 11px;
       padding: 15px;
@@ -154,7 +154,7 @@
       background: #fff;
     }
 
-    .nome-utente {
+    .nome-aluno {
       font-size: 17px;
       font-weight: bold;
       margin-bottom: 12px;
@@ -278,7 +278,7 @@
       color: var(--azul);
     }
 
-    .nome-utente {
+    .nome-aluno {
       font-weight: 600;
       color: var(--texto);
     }
@@ -289,7 +289,7 @@
     }
 
     /* Cartão de cada aluno */
-    .cartao-utente {
+    .cartao-aluno {
       background: white;
       border: 1px solid #e1e8ef;
       border-radius: 12px;
@@ -316,7 +316,7 @@
         gap: 8px;
       }
 
-      .nome-utente {
+      .nome-aluno {
         grid-column: 1 / -1;
         grid-row: 2;
       }
@@ -402,13 +402,13 @@
     </section>
 
     <section id="areaAdmin" class="painel" style="display:none">
-      <h2>Gestão de utentes</h2>
+      <h2>Gestão de alunos</h2>
       <p class="nota">
-        Pode adicionar utentes, alterar os seus nomes, gerir as atividades
-        e arquivar ou reativar utentes.
+        Pode adicionar alunos, alterar os seus nomes, gerir as atividades
+        e arquivar ou reativar alunos.
       </p>
 
-      <h3>Adicionar novo utente</h3>
+      <h3>Adicionar novo aluno</h3>
 
       <label for="novoNumero">Número de aluno</label>
       <input id="novoNumero" type="text" placeholder="Número de aluno">
@@ -422,7 +422,7 @@
       <label>Atividades a que pertence</label>
       <div id="atividadesNovo"></div>
 
-      <button id="adicionarUtente" class="principal largura-total">
+      <button id="adicionaraluno" class="principal largura-total">
         Adicionar aluno
       </button>
 
@@ -430,12 +430,12 @@
 
       <h3>Editar ou retirar aluno</h3>
 
-      <label for="escolherUtente">Escolher aluno</label>
-      <select id="escolherUtente">
+      <label for="escolheraluno">Escolher aluno</label>
+      <select id="escolheraluno">
         <option value="">Selecione um aluno</option>
       </select>
 
-      <div id="edicaoUtente" style="display:none">
+      <div id="edicaoaluno" style="display:none">
         <label for="editarNumero">Número de aluno</label>
         <input id="editarNumero" type="text">
 
@@ -452,10 +452,10 @@
           <button id="guardarEdicao" class="principal">
             Guardar alterações
           </button>
-          <button id="arquivarUtente" class="perigo">
+          <button id="arquivaraluno" class="perigo">
             Arquivar aluno
           </button>
-          <button id="reativarUtente" class="sucesso">
+          <button id="reativaraluno" class="sucesso">
             Reativar aluno
           </button>
         </div>
@@ -550,8 +550,8 @@
   let atividades = [];
   let participantes = [];
   let registos = {};
-  let todosUtentes = [];
-  let utenteEmEdicao = null;
+  let todosalunos = [];
+  let alunoEmEdicao = null;
 
   const $ = id => document.getElementById(id);
 
@@ -585,9 +585,9 @@
   function nomeTabela(tabela) {
     return {
       attendance: "Presenças",
-      participants: "Utentes",
+      participants: "alunos",
       activities: "Atividades",
-      activity_participants: "Associação de utentes às atividades"
+      activity_participants: "Associação de alunos às atividades"
     }[tabela] || tabela;
   }
 
@@ -610,16 +610,16 @@
     }
 
     if (registo.table_name === "participants") {
-      const nome = depois.full_name || antes.full_name || "Utente";
-      if (registo.action === "INSERT") return "Novo utente: " + nome;
-      if (registo.action === "DELETE") return "Utente removido: " + nome;
+      const nome = depois.full_name || antes.full_name || "aluno";
+      if (registo.action === "INSERT") return "Novo aluno: " + nome;
+      if (registo.action === "DELETE") return "aluno removido: " + nome;
       if (antes.full_name !== depois.full_name) {
         return "Nome alterado: " + antes.full_name + " → " + depois.full_name;
       }
       if (antes.active !== depois.active) {
-        return depois.active ? "Utente reativado: " + nome : "Utente arquivado: " + nome;
+        return depois.active ? "Aluno reativado: " + nome : "Aluno arquivado: " + nome;
       }
-      return "Dados do utente alterados: " + nome;
+      return "Dados do aluno alterados: " + nome;
     }
 
     if (registo.table_name === "activities") {
@@ -627,7 +627,7 @@
     }
 
     if (registo.table_name === "activity_participants") {
-      return "Foi alterada a associação de um utente a uma atividade.";
+      return "Foi alterada a associação de um aluno a uma atividade.";
     }
 
     return "Alteração registada.";
@@ -671,7 +671,7 @@
 
       if (perfil.role === "admin") {
         desenharAtividadesCheckboxes("atividadesNovo", []);
-        await carregarTodosUtentes();
+        await carregarTodosAlunos();
       }
 
       if (atividades.length) {
@@ -774,7 +774,7 @@
       return;
     }
 
-    $("listaParticipantes").textContent = "A carregar utentes...";
+    $("listaParticipantes").textContent = "A carregar alunos...";
 
     try {
       const { data, error } = await db
@@ -823,13 +823,13 @@
     caixa.innerHTML = "";
 
     if (!participantes.length) {
-      caixa.textContent = "Não existem utentes nesta atividade.";
+      caixa.textContent = "Não existem alunos nesta atividade.";
       return;
     }
 
     participantes.forEach(p => {
       const cartao = document.createElement("div");
-      cartao.className = "cartao-utente";
+      cartao.className = "cartao-aluno";
 
       const identificacao = document.createElement("div");
       identificacao.className = "dados-aluno";
@@ -839,7 +839,7 @@
       numero.textContent = p.student_number || "—";
 
       const nome = document.createElement("div");
-      nome.className = "nome-utente";
+      nome.className = "nome-aluno";
       nome.textContent = p.full_name;
 
       const idade = document.createElement("div");
@@ -999,7 +999,7 @@
     }
   }
 
-  async function carregarTodosUtentes() {
+  async function carregarTodosAlunos() {
     const { data, error } = await db
       .from("participants")
       .select("*")
@@ -1007,20 +1007,20 @@
 
     if (error) throw error;
 
-    todosUtentes = data || [];
+    todosAlunos = data || [];
 
-    $("escolherUtente").innerHTML =
-      '<option value="">Selecione um utente</option>';
+    $("escolherAluno").innerHTML =
+      '<option value="">Selecione um aluno</option>';
 
-    todosUtentes.forEach(p => {
+    todosAlunos.forEach(p => {
       const op = document.createElement("option");
       op.value = p.id;
       op.textContent = p.full_name + (p.active ? "" : " (Arquivado)");
-      $("escolherUtente").appendChild(op);
+      $("escolherAluno").appendChild(op);
     });
   }
 
-  async function adicionarUtente() {
+  async function adicionarAluno() {
     limparMensagem();
 
     const numero = $("novoNumero").value.trim();
@@ -1038,7 +1038,7 @@
       return;
     }
 
-    $("adicionarUtente").disabled = true;
+    $("adicionarAluno").disabled = true;
 
     try {
       const { data: novo, error } = await db
@@ -1070,7 +1070,7 @@
       $("novaIdade").value = "";
 
       desenharAtividadesCheckboxes("atividadesNovo", []);
-      await carregarTodosUtentes();
+      await carregarTodosAlunos();
       await mudarAtividade();
       await carregarHistorico();
 
@@ -1079,24 +1079,24 @@
     } catch (e) {
       mensagem("Erro ao adicionar aluno: " + e.message);
     } finally {
-      $("adicionarUtente").disabled = false;
+      $("adicionarAluno").disabled = false;
     }
   }
 
-  async function selecionarUtente() {
-    const id = $("escolherUtente").value;
-    utenteEmEdicao = todosUtentes.find(p => p.id === id);
+  async function selecionarAluno() {
+    const id = $("escolherAluno").value;
+    alunoEmEdicao = todosAlunos.find(p => p.id === id);
 
-    if (!utenteEmEdicao) {
-      $("edicaoUtente").style.display = "none";
+    if (!alunoEmEdicao) {
+      $("edicaoAluno").style.display = "none";
       return;
     }
 
-    $("edicaoUtente").style.display = "block";
+    $("edicaoAluno").style.display = "block";
 
-    $("editarNumero").value = utenteEmEdicao.student_number || "";
-    $("editarNome").value = utenteEmEdicao.full_name;
-    $("editarIdade").value = utenteEmEdicao.age || "";
+    $("editarNumero").value = alunoEmEdicao.student_number || "";
+    $("editarNome").value = alunoEmEdicao.full_name;
+    $("editarIdade").value = alunoEmEdicao.age || "";
 
     const { data, error } = await db
       .from("activity_participants")
@@ -1111,15 +1111,15 @@
     const ids = (data || []).map(x => x.activity_id);
     desenharAtividadesCheckboxes("atividadesEditar", ids);
 
-    $("arquivarUtente").style.display =
-      utenteEmEdicao.active ? "inline-block" : "none";
+    $("arquivarAluno").style.display =
+      AlunoEmEdicao.active ? "inline-block" : "none";
 
-    $("reativarUtente").style.display =
-      utenteEmEdicao.active ? "none" : "inline-block";
+    $("reativarAluno").style.display =
+      alunoEmEdicao.active ? "none" : "inline-block";
   }
 
-  async function guardarEdicaoUtente() {
-    if (!utenteEmEdicao) return;
+  async function guardarEdicaoAluno() {
+    if (!alunoEmEdicao) return;
 
     limparMensagem();
 
@@ -1146,19 +1146,19 @@
           full_name: nome,
           age: idade
         })
-        .eq("id", utenteEmEdicao.id);
+        .eq("id", alunoEmEdicao.id);
 
       if (erroDados) throw erroDados;
 
       const { error: erroApagar } = await db
         .from("activity_participants")
         .delete()
-        .eq("participant_id", utenteEmEdicao.id);
+        .eq("participant_id", alunoEmEdicao.id);
 
       if (erroApagar) throw erroApagar;
 
       const associacoes = selecionadas.map(activityId => ({
-        participant_id: utenteEmEdicao.id,
+        participant_id: alunoEmEdicao.id,
         activity_id: activityId
       }));
 
@@ -1168,12 +1168,12 @@
 
       if (erroAdicionar) throw erroAdicionar;
 
-      const idGuardado = utenteEmEdicao.id;
+      const idGuardado = alunoEmEdicao.id;
 
-      await carregarTodosUtentes();
+      await carregarTodosAlunos();
 
-      $("escolherUtente").value = idGuardado;
-      await selecionarUtente();
+      $("escolherAluno").value = idGuardado;
+      await selecionarAluno();
       await mudarAtividade();
       await carregarHistorico();
 
@@ -1184,12 +1184,12 @@
     }
   }
 
-  async function alterarEstadoUtente(ativo) {
-    if (!utenteEmEdicao) return;
+  async function alterarEstadoAluno(ativo) {
+    if (!alunoEmEdicao) return;
 
     const acao = ativo ? "reativar" : "arquivar";
 
-    if (!confirm("Tem a certeza de que pretende " + acao + " este utente?")) {
+    if (!confirm("Tem a certeza de que pretende " + acao + " este aluno?")) {
       return;
     }
 
@@ -1197,23 +1197,23 @@
       const { error } = await db
         .from("participants")
         .update({ active: ativo })
-        .eq("id", utenteEmEdicao.id);
+        .eq("id", alunoEmEdicao.id);
 
       if (error) throw error;
 
-      await carregarTodosUtentes();
-      $("escolherUtente").value = utenteEmEdicao.id;
-      await selecionarUtente();
+      await carregarTodosAlunos();
+      $("escolherAluno").value = alunoEmEdicao.id;
+      await selecionarAluno();
       await mudarAtividade();
       await carregarHistorico();
 
       mensagem(
-        ativo ? "Utente reativado." : "Utente arquivado. O histórico foi mantido.",
+        ativo ? "Aluno reativado." : "Aluno arquivado. O histórico foi mantido.",
         "ok"
       );
 
     } catch (e) {
-      mensagem("Não foi possível alterar o estado do utente: " + e.message);
+      mensagem("Não foi possível alterar o estado do aluno: " + e.message);
     }
   }
 
@@ -1237,11 +1237,11 @@
   $("sair").addEventListener("click", sair);
   $("atividade").addEventListener("change", mudarAtividade);
   $("data").addEventListener("change", mudarAtividade);
-  $("adicionarUtente").addEventListener("click", adicionarUtente);
-  $("escolherUtente").addEventListener("change", selecionarUtente);
-  $("guardarEdicao").addEventListener("click", guardarEdicaoUtente);
-  $("arquivarUtente").addEventListener("click", () => alterarEstadoUtente(false));
-  $("reativarUtente").addEventListener("click", () => alterarEstadoUtente(true));
+  $("adicionarAluno").addEventListener("click", adicionarAluno);
+  $("escolherAluno").addEventListener("change", selecionarAluno);
+  $("guardarEdicao").addEventListener("click", guardarEdicaoAluno);
+  $("arquivarAluno").addEventListener("click", () => alterarEstadoAluno(false));
+  $("reativarAluno").addEventListener("click", () => alterarEstadoAluno(true));
   $("atualizarHistorico").addEventListener("click", carregarHistorico);
 
   $("data").value = dataHoje();
