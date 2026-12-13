@@ -343,49 +343,61 @@
       <h3>Adicionar novo utente</h3>
 
       <label for="novoNome">Nome completo</label>
-      <input id="novoNome" type="text" placeholder="Nome do utente">
-
-      <label>Atividades a que pertence</label>
-      <div id="atividadesNovo"></div>
-
-      <button id="adicionarUtente" class="principal largura-total">
-        Adicionar utente
-      </button>
-
-      <hr class="separador">
-
-      <h3>Editar ou retirar utente</h3>
-
-      <label for="escolherUtente">Escolher utente</label>
-      <select id="escolherUtente">
-        <option value="">Selecione um utente</option>
-      </select>
-
-      <div id="edicaoUtente" style="display:none">
-        <label for="editarNome">Nome completo</label>
-        <input id="editarNome" type="text">
-
-        <label>Atividades atribuídas</label>
-        <div id="atividadesEditar"></div>
-
-        <div class="linha" style="margin-top:15px">
-          <button id="guardarEdicao" class="principal">
-            Guardar alterações
-          </button>
-          <button id="arquivarUtente" class="perigo">
-            Arquivar utente
-          </button>
-          <button id="reativarUtente" class="sucesso">
-            Reativar utente
-          </button>
-        </div>
-
-        <p class="nota">
-          Arquivar retira o utente das listas atuais, mas mantém o seu
-          histórico de presenças.
-        </p>
-      </div>
       
+<label for="novoNumero">Número de aluno</label>
+<input id="novoNumero" type="text" placeholder="Número de aluno">
+
+<label for="novoNome">Nome do aluno</label>
+<input id="novoNome" type="text" placeholder="Nome completo do aluno">
+
+<label for="novaIdade">Idade</label>
+<input id="novaIdade" type="number" min="1" max="120" placeholder="Idade">
+
+<label>Atividades a que pertence</label>
+<div id="atividadesNovo"></div>
+
+<button id="adicionarUtente" class="principal largura-total">
+  Adicionar aluno
+</button>
+
+<hr class="separador">
+
+<h3>Editar ou retirar aluno</h3>
+
+<label for="escolherUtente">Escolher aluno</label>
+<select id="escolherUtente">
+  <option value="">Selecione um aluno</option>
+</select>
+
+<div id="edicaoUtente" style="display:none">
+  <label for="editarNumero">Número de aluno</label>
+  <input id="editarNumero" type="text">
+
+  <label for="editarNome">Nome completo</label>
+  <input id="editarNome" type="text">
+
+  <label for="editarIdade">Idade</label>
+  <input id="editarIdade" type="number" min="1" max="120">
+
+  <label>Atividades atribuídas</label>
+  <div id="atividadesEditar"></div>
+
+  <div class="linha" style="margin-top:15px">
+    <button id="guardarEdicao" class="principal">
+      Guardar alterações
+    </button>
+    <button id="arquivarUtente" class="perigo">
+      Arquivar aluno
+    </button>
+    <button id="reativarUtente" class="sucesso">
+      Reativar aluno
+    </button>
+  </div>
+
+  <p class="nota">
+    Arquivar retira o aluno das listas atuais, mas mantém o histórico de presenças.
+  </p>
+</div>
 <hr class="separador">
 
 <h2>Gestão de colaboradores</h2>
@@ -925,7 +937,69 @@ db.auth.onAuthStateChange((event) => {
     });
   }
 
-  async function adicionarUtente() {
+  
+async function adicionarUtente() {
+  limparMensagem();
+
+  const numero = $("novoNumero").value.trim();
+  const nome = $("novoNome").value.trim();
+  const idade = Number($("novaIdade").value);
+  const selecionadas = atividadesSelecionadas("atividadesNovo");
+
+  if (!numero || !nome || !idade || idade < 1 || idade > 120) {
+    mensagem("Preencha corretamente o número, o nome e a idade do aluno.");
+    return;
+  }
+
+  if (!selecionadas.length) {
+    mensagem("Selecione pelo menos uma atividade.");
+    return;
+  }
+
+  $("adicionarUtente").disabled = true;
+
+  try {
+    const { data: novo, error } = await db
+      .from("participants")
+      .insert({
+        student_number: numero,
+        full_name: nome,
+        age: idade,
+        active: true
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const associacoes = selecionadas.map(activityId => ({
+      participant_id: novo.id,
+      activity_id: activityId
+    }));
+
+    const { error: erroAssociacoes } = await db
+      .from("activity_participants")
+      .insert(associacoes);
+
+    if (erroAssociacoes) throw erroAssociacoes;
+
+    $("novoNumero").value = "";
+    $("novoNome").value = "";
+    $("novaIdade").value = "";
+
+    desenharAtividadesCheckboxes("atividadesNovo", []);
+    await carregarTodosUtentes();
+    await mudarAtividade();
+    await carregarHistorico();
+
+    mensagem("Aluno adicionado com sucesso.", "ok");
+
+  } catch (e) {
+    mensagem("Erro ao adicionar aluno: " + e.message);
+  } finally {
+    $("adicionarUtente").disabled = false;
+  }
+}
     limparMensagem();
 
     const nome = $("novoNome").value.trim();
@@ -983,7 +1057,41 @@ db.auth.onAuthStateChange((event) => {
     }
   }
 
-  async function selecionarUtente() {
+  
+async function selecionarUtente() {
+  const id = $("escolherUtente").value;
+  utenteEmEdicao = todosUtentes.find(p => p.id === id);
+
+  if (!utenteEmEdicao) {
+    $("edicaoUtente").style.display = "none";
+    return;
+  }
+
+  $("edicaoUtente").style.display = "block";
+
+  $("editarNumero").value = utenteEmEdicao.student_number || "";
+  $("editarNome").value = utenteEmEdicao.full_name;
+  $("editarIdade").value = utenteEmEdicao.age || "";
+
+  const { data, error } = await db
+    .from("activity_participants")
+    .select("activity_id")
+    .eq("participant_id", id);
+
+  if (error) {
+    mensagem("Não foi possível carregar as atividades do aluno: " + error.message);
+    return;
+  }
+
+  const ids = (data || []).map(x => x.activity_id);
+  desenharAtividadesCheckboxes("atividadesEditar", ids);
+
+  $("arquivarUtente").style.display =
+    utenteEmEdicao.active ? "inline-block" : "none";
+
+  $("reativarUtente").style.display =
+    utenteEmEdicao.active ? "none" : "inline-block";
+}
     const id = $("escolherUtente").value;
     utenteEmEdicao = todosUtentes.find(p => p.id === id);
 
@@ -1015,7 +1123,71 @@ db.auth.onAuthStateChange((event) => {
       utenteEmEdicao.active ? "none" : "inline-block";
   }
 
-  async function guardarEdicaoUtente() {
+   async function guardarEdicaoUtente() {
+  if (!utenteEmEdicao) return;
+
+  limparMensagem();
+
+  const numero = $("editarNumero").value.trim();
+  const nome = $("editarNome").value.trim();
+  const idade = Number($("editarIdade").value);
+  const selecionadas = atividadesSelecionadas("atividadesEditar");
+
+  if (!numero || !nome || !idade || idade < 1 || idade > 120) {
+    mensagem("Preencha corretamente o número, o nome e a idade do aluno.");
+    return;
+  }
+
+  if (!selecionadas.length) {
+    mensagem("Selecione pelo menos uma atividade.");
+    return;
+  }
+
+  try {
+    const { error: erroDados } = await db
+      .from("participants")
+      .update({
+        student_number: numero,
+        full_name: nome,
+        age: idade
+      })
+      .eq("id", utenteEmEdicao.id);
+
+    if (erroDados) throw erroDados;
+
+    const { error: erroApagar } = await db
+      .from("activity_participants")
+      .delete()
+      .eq("participant_id", utenteEmEdicao.id);
+
+    if (erroApagar) throw erroApagar;
+
+    const associacoes = selecionadas.map(activityId => ({
+      participant_id: utenteEmEdicao.id,
+      activity_id: activityId
+    }));
+
+    const { error: erroAdicionar } = await db
+      .from("activity_participants")
+      .insert(associacoes);
+
+    if (erroAdicionar) throw erroAdicionar;
+
+    const idGuardado = utenteEmEdicao.id;
+
+    await carregarTodosUtentes();
+
+    $("escolherUtente").value = idGuardado;
+    await selecionarUtente();
+    await mudarAtividade();
+    await carregarHistorico();
+
+    mensagem("Dados do aluno atualizados com sucesso.", "ok");
+
+  } catch (e) {
+    mensagem("Erro ao guardar alterações: " + e.message);
+  }
+}
     if (!utenteEmEdicao) return;
 
     limparMensagem();
