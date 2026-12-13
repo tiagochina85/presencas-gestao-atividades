@@ -421,7 +421,50 @@
     SUPABASE_URL,
     SUPABASE_KEY
   );
+async function verificarRecuperacaoPassword() {
+  const { data, error } = await db.auth.getSession();
 
+  if (error) {
+    alert("Erro ao verificar a recuperação: " + error.message);
+    return;
+  }
+
+  const hash = window.location.hash;
+
+  if (hash.includes("type=recovery") && data.session) {
+    const novaPassword = prompt("Introduza a sua nova palavra-passe:");
+
+    if (!novaPassword) return;
+
+    const { error: erroPassword } = await db.auth.updateUser({
+      password: novaPassword
+    });
+
+    if (erroPassword) {
+      alert("Erro ao alterar a palavra-passe: " + erroPassword.message);
+    } else {
+      alert("Palavra-passe alterada com sucesso. Já pode entrar na aplicação.");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    const novaPassword = prompt("Introduza a sua nova palavra-passe:");
+
+    if (novaPassword) {
+      db.auth.updateUser({ password: novaPassword })
+        .then(({ error }) => {
+          if (error) {
+            alert("Erro: " + error.message);
+          } else {
+            alert("Palavra-passe alterada com sucesso!");
+          }
+        });
+    }
+  }
+});
   let utilizador = null;
   let perfil = null;
   let atividades = [];
